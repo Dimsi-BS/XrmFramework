@@ -82,6 +82,36 @@ namespace XrmFramework.RemoteDebugger.Client
         }
 
         /// <summary>
+        ///     The failure to report when a type could not be loaded because
+        ///     <c>System.Activities</c> could not be - which only a Custom Workflow Activity needs.
+        /// </summary>
+        /// <remarks>
+        ///     Says the same thing as <see cref="Run" />'s refusal, and deliberately so: whether the
+        ///     activity loaded and was then refused, or never loaded at all, the person debugging is
+        ///     in the same position and has the same way out. What they must not be handed is the raw
+        ///     <c>BadImageFormatException</c> about a reference assembly, which names neither their
+        ///     type nor the reason. See <c>PluginAssemblyLoader.ResolvePluginType</c>.
+        /// </remarks>
+        internal static Exception CannotLoad(string typeName, Exception cause)
+#if XRMFRAMEWORK_WORKFLOW_ACTIVITIES
+            // Not reachable through a working runner - this leg has the real System.Activities, so a
+            // failure to load it is a broken installation rather than a missing capability. Reported
+            // as what it is, with the loader's own account kept as the inner exception.
+            => new InvalidOperationException(
+                $"'{typeName}' could not be loaded because System.Activities could not be loaded in "
+                + "this process, although this is the .NET Framework build of the debugger, where it "
+                + "is part of the runtime. See the inner exception.", cause);
+#else
+            => new PlatformNotSupportedException(
+                $"'{typeName}' could not be loaded because it needs System.Activities, so it is a "
+                + "Custom Workflow Activity - and those can only be run by the .NET Framework build "
+                + "of the remote debugger: they are built on Windows Workflow Foundation "
+                + "(System.Activities), which does not exist on .NET, and Microsoft.Xrm.Sdk.Workflow "
+                + "ships for net462 only. Run the debugger project on net48 to debug it. Plugins and "
+                + "Custom APIs in the same assembly debug fine here.", cause);
+#endif
+
+        /// <summary>
         ///     Executes a Custom Workflow Activity, writing its output arguments back into
         ///     <paramref name="context" />.
         /// </summary>

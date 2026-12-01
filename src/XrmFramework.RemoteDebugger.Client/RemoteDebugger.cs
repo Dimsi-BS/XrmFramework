@@ -6,7 +6,6 @@ using Newtonsoft.Json;
 using Spectre.Console;
 using System;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using XrmFramework.RemoteDebugger.Client;
@@ -295,14 +294,7 @@ namespace XrmFramework.RemoteDebugger.Common
             RemoteDebugExecutionContext remoteContext,
             LocalServiceProvider serviceProvider)
         {
-            // Clean up the type name (remove Version= and PublicKeyToken= for portability)
-            var parts = remoteContext.TypeAssemblyQualifiedName
-                .Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(p => !p.StartsWith("Version=") && !p.StartsWith("PublicKeyToken=") && !p.StartsWith("Culture="))
-                .ToList();
-
-            var typeName = string.Join(", ", parts);
-            var pluginType = Type.GetType(typeName);
+            var pluginType = PluginAssemblyLoader.ResolvePluginType(remoteContext.TypeAssemblyQualifiedName);
 
             if (pluginType == null)
                 return false;

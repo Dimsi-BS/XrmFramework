@@ -10,8 +10,8 @@ using System.Reflection;
 namespace XrmFramework.RemoteDebugger.Client
 {
     /// <summary>
-    ///     Makes a .NET Framework plugin assembly resolvable by a .NET runner, so that the debugger's
-    ///     <c>Type.GetType</c> lookup finds the plugin Dataverse asked for.
+    ///     Makes a .NET Framework plugin assembly resolvable by a .NET runner, and resolves the type
+    ///     Dataverse asked for out of it - see <see cref="ResolvePluginType" />.
     /// </summary>
     /// <remarks>
     ///     <para>
@@ -97,6 +97,90 @@ namespace XrmFramework.RemoteDebugger.Client
         }
 
         /// <summary>
+        ///     Resolves the type Dataverse named, from the assembly-qualified name carried by an
+        ///     execution context or a recorded session.
+        /// </summary>
+        /// <param name="assemblyQualifiedName">
+        ///     The type's assembly-qualified name as the plugin sent it.
+        /// </param>
+        /// <returns>
+        ///     The type, or <see langword="null" /> when nothing of that name is loadable here - the
+        ///     ordinary case of a context for a plugin this runner does not have, which the caller
+        ///     answers by returning the context unchanged.
+        /// </returns>
+        /// <exception cref="PlatformNotSupportedException">
+        ///     When the type could not be loaded because <c>System.Activities</c> could not be - so
+        ///     the type is a Custom Workflow Activity, and this runtime cannot debug it.
+        /// </exception>
+        /// <remarks>
+        ///     <para>
+        ///         <c>Version</c>, <c>PublicKeyToken</c> and <c>Culture</c> are dropped from the name:
+        ///         the assembly deployed to Dataverse and the one built locally are the same code but
+        ///         rarely the same version, and binding by simple name is what lets a running
+        ///         environment be debugged against the working copy.
+        ///     </para>
+        ///     <para>
+        ///         The <c>System.Activities</c> translation is the reason this is a method rather than
+        ///         a <c>Type.GetType</c> call at each call site. On .NET, resolving a
+        ///         <c>CodeActivity</c>-derived type reaches for <c>System.Activities</c>, finds the
+        ///         copy-local REFERENCE assembly sitting beside the plugin - the runtime's own
+        ///         <c>LoadFrom</c> probing finds it, after <see cref="Resolve" /> has declined, so
+        ///         nothing here can intercept it - and the load throws
+        ///         <c>BadImageFormatException: Reference assemblies cannot be loaded for execution</c>
+        ///         out of <c>Type.GetType</c>. That exception names neither the type nor the reason,
+        ///         and reads like a corrupt build rather than the one thing this runtime cannot do.
+        ///     </para>
+        /// </remarks>
+        public static Type ResolvePluginType(string assemblyQualifiedName)
+        {
+            if (string.IsNullOrWhiteSpace(assemblyQualifiedName))
+                return null;
+
+            var typeName = string.Join(", ", assemblyQualifiedName
+                .Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(p => !p.StartsWith("Version=")
+                            && !p.StartsWith("PublicKeyToken=")
+                            && !p.StartsWith("Culture=")));
+
+            try
+            {
+                return Type.GetType(typeName);
+            }
+            catch (Exception e) when (IsSystemActivities(e))
+            {
+                throw WorkflowActivitySupport.CannotLoad(typeName, e);
+            }
+        }
+
+        /// <summary>
+        ///     Whether <paramref name="exception" />, or anything it wraps, is a load failure for
+        ///     <c>System.Activities</c>.
+        /// </summary>
+        /// <remarks>
+        ///     Walks the chain because <c>Type.GetType</c> wraps the inner load failure, and reads the
+        ///     file name rather than the message, which is localised.
+        /// </remarks>
+        private static bool IsSystemActivities(Exception exception)
+        {
+            for (var current = exception; current != null; current = current.InnerException)
+            {
+                var fileName =
+                    (current as BadImageFormatException)?.FileName
+                    ?? (current as FileNotFoundException)?.FileName
+                    ?? (current as FileLoadException)?.FileName;
+
+                // A display name ("System.Activities, Version=4.0.0.0, ..."), of which only the
+                // simple name is wanted - so that System.Activities.Core, say, is not mistaken for it.
+                if (fileName != null
+                    && string.Equals(
+                        fileName.Split(',')[0].Trim(), "System.Activities", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
         ///     Resolves a plugin assembly, or one of its dependencies, from beside it.
         /// </summary>
         private static Assembly Resolve(object sender, ResolveEventArgs args)
@@ -107,10 +191,22 @@ namespace XrmFramework.RemoteDebugger.Client
 
             if (string.Equals(simpleName, "System.Activities", StringComparison.OrdinalIgnoreCase))
             {
-                return !string.IsNullOrWhiteSpace(_systemActivitiesStandIn)
-                       && File.Exists(_systemActivitiesStandIn)
-                    ? Assembly.LoadFrom(_systemActivitiesStandIn)
-                    : null;
+                if (string.IsNullOrWhiteSpace(_systemActivitiesStandIn)
+                    || !File.Exists(_systemActivitiesStandIn))
+                    return null;
+
+                try
+                {
+                    return Assembly.LoadFrom(_systemActivitiesStandIn);
+                }
+                catch (BadImageFormatException)
+                {
+                    // A path aimed at the real System.Activities, or at any other reference assembly,
+                    // instead of at a stand-in. Declining leaves the caller with
+                    // ResolvePluginType's account of what a workflow activity needs, which is the
+                    // answer; throwing from here would bury it.
+                    return null;
+                }
             }
 
             string[] directories;

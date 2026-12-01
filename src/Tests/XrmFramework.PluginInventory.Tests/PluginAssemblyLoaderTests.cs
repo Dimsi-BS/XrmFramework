@@ -22,6 +22,7 @@ namespace XrmFramework.PluginInventory.Tests;
 public class PluginAssemblyLoaderTests
 {
     private const string AccountPlugin = "XrmFramework.PluginInventory.Fixtures.AccountPlugin";
+    private const string Activity = "XrmFramework.PluginInventory.Fixtures.ComputeScoreActivity";
     private const string PluginAssembly = "XrmFramework.PluginInventory.Fixtures";
 
     private static string FixtureDirectory(string targetFramework)
@@ -88,6 +89,86 @@ public class PluginAssemblyLoaderTests
                 Is.EqualTo(1),
                 "More than one Microsoft.Xrm.Sdk is loaded.");
         });
+    }
+
+    // ── Resolving the type the context named ────────────────────────────────────────
+
+    /// <remarks>
+    ///     The same lookup the debugger does, through the method it does it with: the name Dataverse
+    ///     sends carries a Version and a PublicKeyToken, and the local build matches neither.
+    /// </remarks>
+    [Test]
+    public void The_Name_Dataverse_Sends_Resolves_Despite_Its_Version_And_Key()
+        => Assert.That(
+            PluginAssemblyLoader.ResolvePluginType(
+                $"{AccountPlugin}, {PluginAssembly}, Version=1.2.3.4, Culture=neutral, PublicKeyToken=0123456789abcdef"),
+            Is.Not.Null);
+
+    /// <remarks>
+    ///     A context for a plugin this runner does not have is the ordinary case, not a failure: the
+    ///     debugger answers it by returning the context unchanged, and that hinges on a null here.
+    /// </remarks>
+    [Test]
+    public void A_Type_That_Is_Not_Here_Is_Not_An_Error()
+        => Assert.Multiple(() =>
+        {
+            Assert.That(PluginAssemblyLoader.ResolvePluginType(null), Is.Null);
+            Assert.That(PluginAssemblyLoader.ResolvePluginType("   "), Is.Null);
+            Assert.That(PluginAssemblyLoader.ResolvePluginType("Absent.Plugin, Absent.Assembly"), Is.Null);
+        });
+
+    /// <remarks>
+    ///     <para>
+    ///         The regression this fixture exists for. Resolving a <c>CodeActivity</c>-derived type on
+    ///         .NET reaches for <c>System.Activities</c> and finds the copy-local REFERENCE assembly
+    ///         beside the plugin - the runtime's own <c>LoadFrom</c> probing finds it, after the
+    ///         loader's resolver has declined - and <c>Type.GetType</c> threw
+    ///         <c>BadImageFormatException: Reference assemblies cannot be loaded for execution</c>,
+    ///         naming neither the type nor the reason and reading like a corrupt build.
+    ///     </para>
+    ///     <para>
+    ///         Asserted on a real net462/net48 fixture directory, because the copy-local reference
+    ///         assembly is what triggers it and only a genuine net4x build has one.
+    ///     </para>
+    /// </remarks>
+    [TestCase("net462")]
+    [TestCase("net48")]
+    public void A_Workflow_Activity_Is_Refused_With_The_Way_Out_Rather_Than_A_Load_Failure(
+        string targetFramework)
+    {
+        var directory = FixtureDirectory(targetFramework);
+
+        Assert.That(File.Exists(Path.Combine(directory, "System.Activities.dll")), Is.True,
+            "The fixture directory has no copy-local System.Activities, so this test no longer "
+            + "reproduces what it guards.");
+
+        Assert.That(PluginAssemblyLoader.UsePluginDirectory(directory), Is.True);
+
+        var error = Assert.Throws<PlatformNotSupportedException>(
+            () => PluginAssemblyLoader.ResolvePluginType($"{Activity}, {PluginAssembly}"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(error.Message, Does.Contain(Activity),
+                "The refusal does not say which type it is about.");
+            Assert.That(error.Message, Does.Contain("net48"),
+                "The refusal does not say how to debug the activity after all.");
+            Assert.That(error.InnerException, Is.TypeOf<BadImageFormatException>(),
+                "The load failure is gone, so nobody can tell what the runtime actually refused.");
+        });
+    }
+
+    /// <remarks>
+    ///     And a plugin in that same assembly still resolves: resolving it never touches the
+    ///     activities, which is the whole reason a .NET runner can debug plugins at all.
+    /// </remarks>
+    [Test]
+    public void An_Assembly_With_Workflow_Activities_Still_Yields_Its_Plugins()
+    {
+        Assert.That(PluginAssemblyLoader.UsePluginDirectory(FixtureDirectory("net48")), Is.True);
+
+        Assert.That(PluginAssemblyLoader.ResolvePluginType($"{AccountPlugin}, {PluginAssembly}"),
+            Is.Not.Null);
     }
 
     /// <remarks>

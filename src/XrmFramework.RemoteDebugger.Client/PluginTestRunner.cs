@@ -2,7 +2,6 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 
 using System;
-using System.Linq;
 using Microsoft.Xrm.Sdk;
 using Newtonsoft.Json;
 using XrmFramework.RemoteDebugger.Client.ConsoleUI;
@@ -97,8 +96,7 @@ public static class PluginTestRunner
             };
         };
 
-        // Resolve the plugin type (remove Version/PublicKeyToken for portability)
-        var pluginType = ResolvePluginType(inputContext.TypeAssemblyQualifiedName);
+        var pluginType = PluginAssemblyLoader.ResolvePluginType(inputContext.TypeAssemblyQualifiedName);
 
         if (pluginType == null)
         {
@@ -120,21 +118,6 @@ public static class PluginTestRunner
         }
 
         return inputContext;
-    }
-
-    private static Type ResolvePluginType(string assemblyQualifiedName)
-    {
-        if (string.IsNullOrEmpty(assemblyQualifiedName))
-            return null;
-
-        // Remove the Version and PublicKey tokens to allow portability across versions
-        var parts = assemblyQualifiedName
-            .Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries)
-            .Where(p => !p.StartsWith("Version=") && !p.StartsWith("PublicKeyToken=") && !p.StartsWith("Culture="))
-            .ToList();
-
-        var typeName = string.Join(", ", parts);
-        return Type.GetType(typeName);
     }
 
     private static void RunPlugin(
