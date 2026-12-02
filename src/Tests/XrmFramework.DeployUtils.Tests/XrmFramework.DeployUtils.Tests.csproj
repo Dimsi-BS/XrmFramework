@@ -47,5 +47,6 @@
     <Compile Remove="..\XrmFramework.Tests\Service\**\*.cs" />
     <Compile Remove="..\XrmFramework.Tests\Context\**\*.cs" />
     <Compile Remove="..\XrmFramework.Tests\Utils\TelemetryLoggingTests.cs" />
+    <Compile Remove="..\XrmFramework.Tests\Utils\HostLoggingTests.cs" />
   </ItemGroup>
 </Project>
