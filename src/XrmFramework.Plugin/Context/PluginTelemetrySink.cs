@@ -18,20 +18,13 @@ namespace XrmFramework
     /// Dataverse <c>Microsoft.Xrm.Sdk.PluginTelemetry.ILogger</c>. Nothing is written when the
     /// environment has no Application Insights integration.
     /// </summary>
-    internal sealed class PluginTelemetrySink : ITelemetrySink
+    internal sealed class PluginTelemetrySink(SdkLogger logger) : ITelemetrySink
     {
         /// <summary>
         /// Messages reaching this sink are already formatted; a fixed structured template keeps a
         /// message holding braces from breaking the call.
         /// </summary>
         private const string MessageTemplate = "{Message}";
-
-        private readonly SdkLogger _logger;
-
-        public PluginTelemetrySink(SdkLogger logger)
-        {
-            _logger = logger;
-        }
 
         public bool IsEnabled(XrmLogLevel level)
         {
@@ -42,7 +35,7 @@ namespace XrmFramework
 
             try
             {
-                return _logger.IsEnabled(Map(level));
+                return logger.IsEnabled(Map(level));
             }
             catch (Exception)
             {
@@ -57,11 +50,11 @@ namespace XrmFramework
             {
                 if (exception == null)
                 {
-                    _logger.Log(Map(level), MessageTemplate, message);
+                    logger.Log(Map(level), MessageTemplate, message);
                 }
                 else
                 {
-                    _logger.Log(Map(level), exception, MessageTemplate, message);
+                    logger.Log(Map(level), exception, MessageTemplate, message);
                 }
             }
             catch (Exception)
@@ -74,7 +67,7 @@ namespace XrmFramework
         {
             try
             {
-                return _logger.BeginScope(name) ?? NullTelemetrySink.Instance.BeginScope(name);
+                return logger.BeginScope(name) ?? NullTelemetrySink.Instance.BeginScope(name);
             }
             catch (Exception)
             {

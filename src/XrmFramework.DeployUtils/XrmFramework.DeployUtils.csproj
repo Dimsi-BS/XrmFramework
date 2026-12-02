@@ -64,6 +64,7 @@
         <Compile Remove="..\XrmFramework\Utils\ILeveledLogger.cs" />
         <Compile Remove="..\XrmFramework\Utils\ILoggerAccessor.cs" />
         <Compile Remove="..\XrmFramework\Utils\ITelemetrySink.cs" />
+        <Compile Remove="..\XrmFramework\Utils\HostLoggerTelemetrySink.cs" />
         <Compile Remove="..\XrmFramework\Utils\XrmLogLevel.cs" />
         <Compile Remove="..\XrmFramework\Attributes\TelemetryOptionsAttribute.cs" />
     </ItemGroup>
