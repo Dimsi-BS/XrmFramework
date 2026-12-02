@@ -35,6 +35,7 @@
          ═══════════════════════════════════════════════════════════ -->
     <!-- Default net8+/net10+. DeployUtils on .NET Framework uses 3.1.8 via VersionOverride. -->
     <Ver_ExtDependencyInjection>10.0.10</Ver_ExtDependencyInjection>
+    <Ver_ExtLoggingAbstractions>10.0.10</Ver_ExtLoggingAbstractions>
 
     <!-- ═══════════════════════════════════════════════════════════
          System packages
@@ -143,6 +144,7 @@
 
     <!-- Microsoft Extensions -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(Ver_ExtDependencyInjection)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(Ver_ExtLoggingAbstractions)" />
 
     <!-- System packages -->
     <PackageVersion Include="Microsoft.CSharp"                         Version="$(Ver_MicrosoftCSharp)" />

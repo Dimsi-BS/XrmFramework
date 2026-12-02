@@ -18,6 +18,7 @@
         <dependency id="Microsoft.CrmSdk.XrmTooling.CoreAssembly" version="$Ver_CrmSdkXrmTooling$" />
         <dependency id="Newtonsoft.Json" version="$Ver_NewtonsoftJson$" />
         <dependency id="Microsoft.Extensions.DependencyInjection" version="$Ver_ExtDependencyInjection$" />
+        <dependency id="Microsoft.Extensions.Logging.Abstractions" version="$Ver_ExtLoggingAbstractions$" />
         <dependency id="XrmFramework" version="$version$" />
       </group>
     </dependencies>
