@@ -25,6 +25,7 @@ builder.UseMediatR(
 builder.Services.AddXrmFramework(opt =>
     opt
         .UseConnectionString(builder.Configuration.GetConnectionStringOrSetting("Xrm"))
+        .UseHostLogging()
         .UseWebApi(false));
 
 builder.Services

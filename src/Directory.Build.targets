@@ -81,6 +81,7 @@
       <NuspecProperties>$(NuspecProperties);Ver_CrmSdkXrmTooling=$(Ver_CrmSdkXrmTooling)</NuspecProperties>
       <NuspecProperties>$(NuspecProperties);Ver_NewtonsoftJson=$(Ver_NewtonsoftJson)</NuspecProperties>
       <NuspecProperties>$(NuspecProperties);Ver_ExtDependencyInjection=$(Ver_ExtDependencyInjection)</NuspecProperties>
+      <NuspecProperties>$(NuspecProperties);Ver_ExtLoggingAbstractions=$(Ver_ExtLoggingAbstractions)</NuspecProperties>
       <NuspecProperties>$(NuspecProperties);Ver_MicrosoftCSharp=$(Ver_MicrosoftCSharp)</NuspecProperties>
       <NuspecProperties>$(NuspecProperties);Ver_SysComponentAnnotations=$(Ver_SysComponentAnnotations)</NuspecProperties>
       <NuspecProperties>$(NuspecProperties);Ver_SysConfigurationManager=$(Ver_SysConfigurationManager)</NuspecProperties>

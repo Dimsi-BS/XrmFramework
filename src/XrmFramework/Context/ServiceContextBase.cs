@@ -55,6 +55,26 @@ namespace XrmFramework
             AdminOrganizationService = adminService;
         }
 
+        /// <summary>
+        /// Builds a context whose logging also reaches <paramref name="telemetrySink"/>, the way a
+        /// plugin's context reaches Application Insights. Used by <c>AddXrmFramework</c> to route
+        /// the framework's logging to the host's logger.
+        /// </summary>
+        /// <param name="service">Service the context reads and writes Dataverse with.</param>
+        /// <param name="log">Tracing channel, written to whatever the level.</param>
+        /// <param name="telemetrySink">Secondary channel, carrying the levels and the scopes.</param>
+        /// <param name="minimumTelemetryLevel">
+        /// Level below which nothing reaches <paramref name="telemetrySink"/>. Leave it null to let
+        /// <see cref="TelemetryOptionsAttribute"/> decide, pass a level when the sink filters on its
+        /// own and the framework must stop filtering ahead of it.
+        /// </param>
+        public ServiceContextBase(IOrganizationService service, LogMethod log,
+            ITelemetrySink telemetrySink, XrmLogLevel? minimumTelemetryLevel = null)
+            : this(service)
+        {
+            Logger = LoggerFactory.GetLogger(this, log, telemetrySink, minimumTelemetryLevel);
+        }
+
         public IOrganizationService AdminOrganizationService
         {
             get;
@@ -102,10 +122,10 @@ namespace XrmFramework
         public IOrganizationService GetOrganizationService(Guid? userId)
         {
 #if CORE_PROJECT
-            if (OrganizationService is 
-                
+            if (OrganizationService is
+
 #if ON_PREMISE
-                Microsoft.Xrm.Tooling.Connector.CrmServiceClient 
+                Microsoft.Xrm.Tooling.Connector.CrmServiceClient
 #else
                 Microsoft.PowerPlatform.Dataverse.Client.ServiceClient
 #endif

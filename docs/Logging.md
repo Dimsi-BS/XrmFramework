@@ -91,6 +91,59 @@ level attribute, typically in `AssemblyInfo.cs`:
 Keep using the tracing channel: not every environment enables Application Insights, and plugin
 trace logs remain the tool of choice while developing and debugging.
 
+## Console applications and Azure Functions
+
+Outside the Dataverse sandbox there is no `PluginTelemetry.ILogger`, but the host has a logger of
+its own: `Microsoft.Extensions.Logging.ILogger`. `UseHostLogging` makes that logger the telemetry
+channel, so everything a service writes — `context.Log(...)`, the level aware methods, and the
+`Start` / `End : duration` traces the generated `Logged<IService>` wrappers emit around every
+service call — reaches it with its level, its scopes and its exceptions:
+
+```csharp
+builder.Services.AddXrmFramework(opt => opt
+    .UseConnectionString(builder.Configuration.GetConnectionStringOrSetting("Xrm"))
+    .UseHostLogging());
+```
+
+In an Azure Function that is the host logger the Functions runtime already reports to Application
+Insights, so the entries land there with the invocation they belong to, no extra wiring.
+
+Entries are written under the `XrmFramework` category, so the level is set like any other:
+
+```json
+{
+  "logging": {
+    "logLevel": {
+      "XrmFramework": "Debug"
+    }
+  }
+}
+```
+
+`Debug` is the level the `Logged<IService>` wrappers trace at, so it is what shows every service
+call and its duration; `Information` keeps those out while still carrying what the services log
+themselves.
+
+Two things to know:
+
+- The host decides what is filtered, not `[assembly: TelemetryOptions]` — the framework stops
+  filtering so the `logLevel` above is the only gate. Pass a level explicitly
+  (`UseHostLogging(minimumLevel: XrmLogLevel.Information)`) to filter in the framework as well.
+- `Console.WriteLine`, the tracing channel a context otherwise falls back on, is left unused: the
+  host logger is a single destination and writing both would log every entry twice. So a message
+  filtered out by the host is not printed anywhere, where it used to always reach stdout.
+
+Without `UseHostLogging`, nothing changes: a `ServiceContextBase` keeps tracing to
+`Console.WriteLine` and writes no telemetry.
+
+The option is read by `AddXrmFramework`, in the `XrmFramework.CoreProject` package and in its on
+premise counterpart alike. It falls back to the previous behaviour when the host registers no
+`ILoggerFactory`, which a bare console application may well not do.
+
+> The Application Insights logger provider of the Functions isolated worker only forwards
+> `Warning` and above by default. Lower the provider's own filter if you want `Information` or
+> `Debug` entries to reach the resource and not only the local `func start` console.
+
 ## Querying Application Insights
 
 Entries written by your plugins run in the sandbox, so they carry
@@ -131,9 +184,9 @@ returned in the response headers of the originating Web API call.
   XrmFramework [RemoteDebugger](RemoteDebugger.md) session: the replayed service provider does not
   offer `ILogger`. Tracing keeps working, so nothing is lost locally.
 - Console applications and Azure Functions (contexts built on `ServiceContextBase`) have no
-  sandbox telemetry logger; the level aware methods work there and fall back to the host log
-  (`Console.WriteLine` by default). Azure Functions already report to Application Insights
-  through their own host instrumentation.
+  sandbox telemetry logger. Route their logging to the host's own logger with `UseHostLogging`,
+  described above; without it the level aware methods still work and fall back to the host log
+  (`Console.WriteLine` by default).
 - A custom logger declared with `[assembly: LoggerClass(typeof(MyLogger))]` keeps telemetry as
   long as it derives from `DefaultLogHelper`. A class implementing `ILogger` from scratch writes
   to its own channel only.

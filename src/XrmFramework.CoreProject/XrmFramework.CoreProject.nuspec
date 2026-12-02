@@ -19,6 +19,7 @@
         <dependency id="Microsoft.Identity.Client" version="$Ver_MsalClient$" />
         <dependency id="Newtonsoft.Json" version="$Ver_NewtonsoftJson$" />
         <dependency id="Microsoft.Extensions.DependencyInjection" version="$Ver_ExtDependencyInjection$" />
+        <dependency id="Microsoft.Extensions.Logging.Abstractions" version="$Ver_ExtLoggingAbstractions$" />
         <dependency id="XrmFramework" version="$version$" />
       </group>
       <group targetFramework="net48">
@@ -26,6 +27,7 @@
         <dependency id="Microsoft.Identity.Client" version="$Ver_MsalClient$" />
         <dependency id="Newtonsoft.Json" version="$Ver_NewtonsoftJson$" />
         <dependency id="Microsoft.Extensions.DependencyInjection" version="$Ver_ExtDependencyInjection$" />
+        <dependency id="Microsoft.Extensions.Logging.Abstractions" version="$Ver_ExtLoggingAbstractions$" />
         <dependency id="XrmFramework" version="$version$" />
       </group>
 
@@ -34,6 +36,7 @@
         <dependency id="Microsoft.Identity.Client" version="$Ver_MsalClient$" />
         <dependency id="Newtonsoft.Json" version="$Ver_NewtonsoftJson$" />
         <dependency id="Microsoft.Extensions.DependencyInjection" version="$Ver_ExtDependencyInjection$" />
+        <dependency id="Microsoft.Extensions.Logging.Abstractions" version="$Ver_ExtLoggingAbstractions$" />
         <dependency id="XrmFramework" version="$version$" />
       </group>
 
@@ -42,6 +45,7 @@
         <dependency id="Microsoft.Identity.Client" version="$Ver_MsalClient$" />
         <dependency id="Newtonsoft.Json" version="$Ver_NewtonsoftJson$" />
         <dependency id="Microsoft.Extensions.DependencyInjection" version="$Ver_ExtDependencyInjection$" />
+        <dependency id="Microsoft.Extensions.Logging.Abstractions" version="$Ver_ExtLoggingAbstractions$" />
         <dependency id="XrmFramework" version="$version$" />
       </group>
     </dependencies>
